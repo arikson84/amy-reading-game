@@ -1,7 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#5b4bc4"/>
-  <path d="M256 150c-34-26-84-38-140-34v252c56-4 106 8 140 34 34-26 84-38 140-34V116c-56-4-106 8-140 34z" fill="#ffffff"/>
-  <path d="M256 150v252" stroke="#cfc8f5" stroke-width="10"/>
-  <path d="M150 180c28-2 56 3 80 14M150 228c28-2 56 3 80 14M150 276c28-2 56 3 80 14M362 180c-28-2-56 3-80 14M362 228c-28-2-56 3-80 14M362 276c-28-2-56 3-80 14" stroke="#b9b0ec" stroke-width="12" stroke-linecap="round" fill="none"/>
-  <path d="M256 52l14.6 35.4L308 90l-28 25.2 7.4 37.3L256 133.4l-31.4 19.1L232 115.2 204 90l37.4-2.6z" fill="#ffd54d" stroke="#f2b705" stroke-width="6" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#5b4bc4"/><text x="256" y="256" font-family="Arial, sans-serif" font-size="340" font-weight="900" fill="#ffffff" text-anchor="middle" dominant-baseline="central">ה</text></svg>
