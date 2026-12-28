@@ -40,6 +40,8 @@ h1{font-size:2rem;color:#5b4bc4}
 .btn{font:inherit;font-size:1.3rem;font-weight:700;border:none;border-radius:999px;padding:14px 34px;cursor:pointer;background:#5b4bc4;color:#fff;box-shadow:0 4px 12px rgba(91,75,196,.35);transition:transform .1s}
 .btn:active{transform:scale(.96)}
 .btn.secondary{background:#fff;color:#5b4bc4;border:2px solid #cfc8f5;box-shadow:none}
+.btn.readaloud{background:linear-gradient(135deg,#ff9e57,#ff6b9d);box-shadow:0 4px 12px rgba(255,107,157,.4);margin-bottom:18px}
+.btn.readaloud.speaking{background:linear-gradient(135deg,#ef5350,#c62828);box-shadow:0 4px 12px rgba(198,40,40,.4)}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px}
 .progress{height:14px;background:#e6e2fb;border-radius:999px;overflow:hidden;margin:6px 0 18px}
 .progress>div{height:100%;background:linear-gradient(90deg,#ffd54d,#ff9e57);border-radius:999px;transition:width .4s}
@@ -109,7 +111,31 @@ function starHTML(n){let s="";for(let i=0;i<3;i++)s+='<span class="'+(i<n?"on":"
 function totalStars(){return STORIES.reduce((a,s)=>a+starsOf(s.key),0)}
 function renderTotal(){document.getElementById("totalStars").textContent="★ סַךְ הַכּוֹכָבִים שֶׁלִּי: "+totalStars()+" מִתּוֹךְ "+(STORIES.length*3)}
 function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+const TTS_OK=("speechSynthesis" in window)&&("SpeechSynthesisUtterance" in window);
+let speaking=false,speechToken=0;
+function hebrewVoice(){try{const vs=speechSynthesis.getVoices();return vs.find(v=>v.lang&&v.lang.toLowerCase().replace("_","-").startsWith("he"))||null}catch(e){return null}}
+if(TTS_OK){hebrewVoice();if(speechSynthesis.addEventListener)speechSynthesis.addEventListener("voiceschanged",hebrewVoice)}
+function setReadBtn(){const b=document.getElementById("readBtn");if(!b)return;b.textContent=speaking?"\u23F9 \u05E2\u05B4\u05E6\u05B0\u05E8\u05B4\u05D9 \u05D0\u05B6\u05EA \u05D4\u05B7\u05D4\u05B7\u05E7\u05B0\u05E8\u05B8\u05D0\u05B8\u05D4":"\uD83D\uDD0A \u05D4\u05B7\u05E7\u05B0\u05E8\u05B5\u05D0 \u05DC\u05B4\u05D9 \u05D0\u05B6\u05EA \u05D4\u05B7\u05E1\u05B4\u05BC\u05E4\u05BC\u05D5\u05BC\u05E8";b.classList.toggle("speaking",speaking)}
+function stopSpeech(){speechToken++;speaking=false;if(TTS_OK)try{speechSynthesis.cancel()}catch(e){}setReadBtn()}
+function toggleReadAloud(story){
+  if(!TTS_OK)return;
+  if(speaking){stopSpeech();return}
+  stopSpeech();
+  const token=++speechToken;
+  const text=story.title+". "+story.body;
+  const chunks=text.match(/[^.!?\u05F3]+[.!?\u05F3\u05F4]*/g)||[text];
+  speaking=true;setReadBtn();
+  chunks.forEach((chunk,i)=>{
+    const u=new SpeechSynthesisUtterance(chunk.trim());
+    u.lang="he-IL";u.rate=0.9;u.pitch=1.05;
+    const v=hebrewVoice();if(v)u.voice=v;
+    if(i===chunks.length-1){u.onend=u.onerror=()=>{if(token===speechToken){speaking=false;setReadBtn()}}}
+    speechSynthesis.speak(u);
+  });
+}
+window.addEventListener("pagehide",stopSpeech);
 function showHome(){
+  stopSpeech();
   renderTotal();
   const list=STORIES.filter(s=>s.difficulty===level);
   const lvlStars=list.reduce((a,s)=>a+starsOf(s.key),0);
@@ -125,11 +151,15 @@ function showHome(){
   window.scrollTo(0,0);
 }
 function showStory(s){
+  stopSpeech();
   current=s;
   app.innerHTML='<div class="panel"><span class="badge">רָמָה '+LEVELS[s.difficulty]+' · '+s.questions.length+' שְׁאֵלוֹת</span>'
-    +'<div class="story-title">'+esc(s.title)+'</div><div class="story-body">'+esc(s.body)+'</div>'
+    +'<div class="story-title">'+esc(s.title)+'</div>'
+    +(TTS_OK?'<button class="btn readaloud" id="readBtn"></button><br>':'')
+    +'<div class="story-body">'+esc(s.body)+'</div>'
     +'<div class="row"><button class="btn" id="startQ">סִיַּמְתִּי לִקְרֹא — לַשְּׁאֵלוֹת!</button>'
     +'<button class="btn secondary" id="back">חֲזָרָה לַמַּדָּף</button></div></div>';
+  if(TTS_OK){setReadBtn();document.getElementById("readBtn").onclick=()=>toggleReadAloud(s)}
   document.getElementById("startQ").onclick=()=>{qIndex=0;firstTry=0;showQuestion()};
   document.getElementById("back").onclick=showHome;
   window.scrollTo(0,0);
@@ -137,6 +167,7 @@ function showStory(s){
 const PRAISE=["כָּל הַכָּבוֹד!","מְצֻיָּן!","נָכוֹן מְאֹד!","אַתְּ אַלּוּפָה!","יָפֶה מְאֹד!"];
 const RETRY=["לֹא בְּדִיּוּק — נַסִּי שׁוּב!","קָרוֹב! חִשְׁבִי שׁוּב וְנַסִּי.","לֹא נוֹרָא, נַסִּי תְּשׁוּבָה אַחֶרֶת."];
 function showQuestion(){
+  stopSpeech();
   const s=current,q=s.questions[qIndex];triedThis=false;
   let h='<div class="panel"><div class="qnum">שְׁאֵלָה '+(qIndex+1)+' מִתּוֹךְ '+s.questions.length+'</div>'
     +'<div class="progress"><div style="width:'+(qIndex/s.questions.length*100)+'%"></div></div>'
@@ -167,6 +198,7 @@ function showQuestion(){
   window.scrollTo(0,0);
 }
 function showDone(){
+  stopSpeech();
   const s=current,total=s.questions.length,ratio=firstTry/total;
   const stars=ratio===1?3:ratio>=0.6?2:ratio>=0.3?1:0;
   const prev=starsOf(s.key);
